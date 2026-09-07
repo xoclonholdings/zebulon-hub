@@ -15,6 +15,7 @@ function PrivyEmailLoginPanel() {
   const { refresh } = useAuth();
   const { ready, authenticated, logout } = usePrivy();
   const { sendCode, loginWithCode } = useLoginWithEmail();
+  const [authIntent, setAuthIntent] = useState<"signin" | "signup">("signin");
   const [phase, setPhase] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -28,7 +29,7 @@ function PrivyEmailLoginPanel() {
     setIsLoading(true);
     setError("");
     try {
-      await sendCode({ email: cleanEmail });
+      await sendCode({ email: cleanEmail, disableSignup: authIntent === "signin" });
       setPhase("code");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not send the code.");
@@ -66,6 +67,10 @@ function PrivyEmailLoginPanel() {
     </form>
   ) : (
     <form onSubmit={handleSendCode} className="space-y-4">
+      <div className="grid grid-cols-2 gap-1 rounded-lg border border-white/10 bg-black/20 p-1">
+        <button type="button" aria-pressed={authIntent === "signin"} onClick={() => { setAuthIntent("signin"); setError(""); }} className={`rounded-md px-3 py-2 text-sm transition-colors ${authIntent === "signin" ? "bg-white text-black" : "text-white/55 hover:text-white"}`}>Sign In</button>
+        <button type="button" aria-pressed={authIntent === "signup"} onClick={() => { setAuthIntent("signup"); setError(""); }} className={`rounded-md px-3 py-2 text-sm transition-colors ${authIntent === "signup" ? "bg-white text-black" : "text-white/55 hover:text-white"}`}>Sign Up</button>
+      </div>
       <div className="relative"><Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/45" /><Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email address" autoComplete="email" className="border-white/10 bg-black/30 pl-10 text-white" disabled={isLoading || !ready} autoFocus /></div>
       <Button type="submit" className="w-full bg-white text-black hover:bg-white/90" disabled={isLoading || !ready}><Sparkles size={16} /> {isLoading || !ready ? (ready ? "Sending..." : "Preparing...") : "Send Code"}</Button>
       {error && <p className="text-sm text-red-400">{error}</p>}
