@@ -1,4 +1,3 @@
-import { createHash, timingSafeEqual } from 'crypto';
 import express, { Request, Response, NextFunction } from 'express';
 import session from 'express-session';
 import { PrivyClient } from '@privy-io/node';
@@ -10,12 +9,14 @@ import zcosSsoRoutes from './routes/sso.js';
 import socialMediaRoutes from './routes/social-media.js';
 import intelligenceRoutes from './routes/intelligence.js';
 import fileRoutes from './routes/files.js';
+import { isPrivyAdminEmail, privyOwnerId } from './auth/privyIdentity.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = Number(process.env.PORT || 5000);
 const production = process.env.NODE_ENV === 'production';
+const UNIVERSAL_PRIVY_APP_ID = 'cmniafufb004f0dl1p3fvdva6';
 
 const configuredOrigins = String(process.env.ALLOWED_FRONTEND_ORIGINS || process.env.FRONTEND_URL || '')
   .split(',')
@@ -71,7 +72,7 @@ type SessionUser = {
   username: string;
   email?: string;
   isAdmin?: boolean;
-  authMethod: 'privy' | 'secure_phrase';
+  authMethod: 'privy';
 };
 
 interface AuthenticatedRequest extends Request {
@@ -95,19 +96,25 @@ function usernameFromEmail(email: string): string {
   return email.split('@')[0]?.trim() || 'ZAR User';
 }
 
-function canonicalPrivyOwnerId(appId: string, subject: string): string {
-  const digest = createHash('sha256').update(`privy\0${appId}\0${subject}`).digest('hex');
-  return `user_privy_${digest.slice(0, 32)}`;
-}
-
-function secureEquals(left: string, right: string): boolean {
-  const a = Buffer.from(left);
-  const b = Buffer.from(right);
-  return a.length === b.length && timingSafeEqual(a, b);
+function requireAdmin(req: Request, res: Response, next: NextFunction): void {
+  const authReq = req as AuthenticatedRequest;
+  if (!authReq.session.userId || !authReq.session.user) {
+    res.status(401).json({ error: 'Authentication required' });
+    return;
+  }
+  if (!authReq.session.user.isAdmin) {
+    res.status(403).json({ error: 'Administrator access required' });
+    return;
+  }
+  next();
 }
 
 app.post('/api/auth/privy/session', async (req: Request, res: Response) => {
-  const appId = String(process.env.VITE_PRIVY_APP_ID || process.env.PRIVY_APP_ID || '').trim();
+  const appId = String(
+    process.env.VITE_PRIVY_APP_ID ||
+    process.env.PRIVY_APP_ID ||
+    UNIVERSAL_PRIVY_APP_ID
+  ).trim();
   const appSecret = String(process.env.PRIVY_APP_SECRET || '').trim();
   if (!appId || !appSecret) return res.status(503).json({ error: 'Privy sign-in is not configured' });
 
@@ -128,14 +135,15 @@ app.post('/api/auth/privy/session', async (req: Request, res: Response) => {
     );
     const email = String(emailAccount?.address || '').trim().toLowerCase();
     if (!email) return res.status(401).json({ error: 'A verified email is required for ZCOS sign-in' });
+    const isAdmin = isPrivyAdminEmail(email);
 
     const authReq = req as AuthenticatedRequest;
     await regenerateSession(authReq);
     const user: SessionUser = {
-      id: canonicalPrivyOwnerId(appId, subject),
+      id: privyOwnerId(appId, subject, email),
       username: usernameFromEmail(email),
       email,
-      isAdmin: false,
+      isAdmin,
       authMethod: 'privy',
     };
     authReq.session.userId = user.id;
@@ -145,31 +153,6 @@ app.post('/api/auth/privy/session', async (req: Request, res: Response) => {
   } catch (error) {
     console.error('Privy authentication failed:', error);
     res.status(401).json({ error: 'Privy sign-in could not be verified' });
-  }
-});
-
-app.post('/api/login', async (req: Request, res: Response) => {
-  const configuredPhrase = String(process.env.ZCOS_ADMIN_SECURE_PHRASE || '').trim();
-  const suppliedPhrase = String(req.body?.passphrase || '').trim();
-  if (!configuredPhrase) return res.status(503).json({ error: 'Admin secure phrase is not configured' });
-  if (!suppliedPhrase || !secureEquals(configuredPhrase, suppliedPhrase)) return res.status(401).json({ error: 'Invalid secure phrase' });
-
-  try {
-    const authReq = req as AuthenticatedRequest;
-    await regenerateSession(authReq);
-    const user: SessionUser = {
-      id: 'user_admin',
-      username: 'Admin',
-      isAdmin: true,
-      authMethod: 'secure_phrase',
-    };
-    authReq.session.userId = user.id;
-    authReq.session.user = user;
-    await saveSession(authReq);
-    res.json({ success: true, user });
-  } catch (error) {
-    console.error('Admin secure phrase login failed:', error);
-    res.status(500).json({ error: 'Login failed' });
   }
 });
 
@@ -200,7 +183,7 @@ app.get('/api/system/status', (_req, res) => {
 });
 
 app.use('/api/sso', zcosSsoRoutes);
-app.use('/api/zcos/admin', zcosAdminRoutes);
+app.use('/api/zcos/admin', requireAdmin, zcosAdminRoutes);
 app.use('/api/zcos/social', socialMediaRoutes);
 app.use('/api/zcos/intelligence', intelligenceRoutes);
 app.use('/api/zcos/files', fileRoutes);

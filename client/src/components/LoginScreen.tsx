@@ -1,15 +1,15 @@
 import { useLoginWithEmail, usePrivy } from "@privy-io/react-auth";
 import { useState } from "react";
-import { Eye, EyeOff, KeyRound, Mail, Sparkles } from "lucide-react";
+import { KeyRound, Mail, Sparkles } from "lucide-react";
 
 import ZebulonLogo from "@/components/ZebulonLogo";
+import { privyAppId } from "@/components/PrivyAuthRoot";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/context/AuthContext";
-import { apiUrl } from "@/lib/apiBase";
 
-const privyConfigured = Boolean(import.meta.env.VITE_PRIVY_APP_ID?.trim());
+const privyConfigured = Boolean(privyAppId);
 
 function PrivyEmailLoginPanel() {
   const { refresh } = useAuth();
@@ -74,26 +74,7 @@ function PrivyEmailLoginPanel() {
 }
 
 export default function LoginScreen() {
-  const { refresh, authError } = useAuth();
-  const [showPhrase, setShowPhrase] = useState(!privyConfigured);
-  const [phrase, setPhrase] = useState("");
-  const [phraseVisible, setPhraseVisible] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  async function handlePhrase(event: React.FormEvent) {
-    event.preventDefault();
-    if (!phrase.trim()) return setError("Enter the admin secure phrase.");
-    setIsLoading(true); setError("");
-    try {
-      const response = await fetch(apiUrl("/api/login"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ passphrase: phrase.trim() }), credentials: "include" });
-      const data = await response.json();
-      if (!response.ok || !data.success) throw new Error(data.error || "Invalid secure phrase.");
-      await refresh();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Secure phrase sign-in failed.");
-    } finally { setIsLoading(false); }
-  }
+  const { authError } = useAuth();
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-black p-4 text-white">
@@ -105,13 +86,8 @@ export default function LoginScreen() {
           <p className="mt-1 text-sm text-white/55">One identity across Zebulon.</p>
         </div>
         <Card className="border-white/10 bg-white/[0.035] text-white backdrop-blur-xl"><CardContent className="space-y-4 pt-6">
-          {privyConfigured ? <PrivyEmailLoginPanel /> : <div className="rounded-lg border border-white/10 bg-white/[0.025] p-3 text-sm text-white/55">Privy sign-in is awaiting configuration. Administrator access remains available below.</div>}
-          {(error || authError) && <p className="text-sm text-red-400">{error || authError}</p>}
-          <div className="border-t border-white/10 pt-4">
-            {!showPhrase ? <button type="button" onClick={() => setShowPhrase(true)} className="text-xs text-white/50 underline-offset-2 hover:text-white hover:underline">Use admin secure phrase</button> : (
-              <form onSubmit={handlePhrase} className="space-y-3"><label className="text-sm font-medium">Admin Secure Phrase</label><div className="relative"><Input type={phraseVisible ? "text" : "password"} value={phrase} onChange={(event) => setPhrase(event.target.value)} placeholder="Enter admin secure phrase" className="border-white/10 bg-black/30 pr-10 text-white" disabled={isLoading} autoFocus /><button type="button" onClick={() => setPhraseVisible(!phraseVisible)} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/45" aria-label={phraseVisible ? "Hide phrase" : "Show phrase"}>{phraseVisible ? <EyeOff size={16} /> : <Eye size={16} />}</button></div><div className="flex gap-2"><Button type="submit" className="flex-1 bg-white text-black hover:bg-white/90" disabled={isLoading}>{isLoading ? "Verifying..." : "Sign in with phrase"}</Button>{privyConfigured && <Button type="button" variant="ghost" onClick={() => { setShowPhrase(false); setPhrase(""); setError(""); }}>Cancel</Button>}</div></form>
-            )}
-          </div>
+          {privyConfigured ? <PrivyEmailLoginPanel /> : <div className="rounded-lg border border-white/10 bg-white/[0.025] p-3 text-sm text-white/55">Privy sign-in is awaiting configuration.</div>}
+          {authError && <p className="text-sm text-red-400">{authError}</p>}
         </CardContent></Card>
       </div>
     </div>

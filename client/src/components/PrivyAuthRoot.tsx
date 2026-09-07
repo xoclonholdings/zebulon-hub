@@ -3,7 +3,9 @@ import type { ReactNode } from "react";
 
 import { AuthProvider, type ExternalAuthAdapter } from "@/context/AuthContext";
 
-const privyAppId = import.meta.env.VITE_PRIVY_APP_ID?.trim() || "";
+export const privyAppId =
+  import.meta.env.VITE_PRIVY_APP_ID?.trim() ||
+  "cmniafufb004f0dl1p3fvdva6";
 const polygonRpcUrl = import.meta.env.VITE_POLYGON_RPC_URL?.trim() || "";
 
 const polygon = {
@@ -37,12 +39,6 @@ function PrivyBackedAuthProvider({ children }: { children: ReactNode }) {
 }
 
 export default function PrivyAuthRoot({ children }: { children: ReactNode }) {
-  // Admin secure-phrase access is intentionally independent from Privy configuration.
-  // This keeps the administrative path available while Privy credentials are being provisioned.
-  if (!privyAppId) {
-    return <AuthProvider>{children}</AuthProvider>;
-  }
-
   return (
     <PrivyProvider
       appId={privyAppId}

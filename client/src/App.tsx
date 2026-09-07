@@ -61,10 +61,10 @@ function Router() {
         <Route path="/galaxy/:galaxy/:domain" component={GalaxyGateway} />
         <Route path="/galaxy/:galaxy" component={GalaxyGateway} />
         <Route path="/history" component={HistoryPage} />
-        <Route path="/command/:surface" component={ZcosCommandDesk} />
-        <Route path="/command" component={ZcosCommandDesk} />
-        <Route path="/admin/:surface" component={ZcosCommandDesk} />
-        <Route path="/admin" component={ZcosCommandDesk} />
+        <Route path="/command/:surface">{user.isAdmin ? <ZcosCommandDesk /> : <NotFound />}</Route>
+        <Route path="/command">{user.isAdmin ? <ZcosCommandDesk /> : <NotFound />}</Route>
+        <Route path="/admin/:surface">{user.isAdmin ? <ZcosCommandDesk /> : <NotFound />}</Route>
+        <Route path="/admin">{user.isAdmin ? <ZcosCommandDesk /> : <NotFound />}</Route>
         <Route component={NotFound} />
       </Switch>
     </div>

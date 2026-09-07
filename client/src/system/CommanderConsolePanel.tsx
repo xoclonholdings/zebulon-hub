@@ -1,6 +1,7 @@
 import { ArrowUp } from "lucide-react";
 import { useState } from "react";
 
+import { useAuth } from "@/context/AuthContext";
 import { CommanderDock } from "./CommanderDock";
 import { COMMANDER_DOCK, type CommanderSurfaceId } from "./commanderDock";
 
@@ -13,6 +14,7 @@ export function CommanderConsolePanel({
   readonly onSelect: (id: CommanderSurfaceId) => void;
   readonly onSendChat: (message: string) => void;
 }) {
+  const { user } = useAuth();
   const [chatDraft, setChatDraft] = useState("");
 
   const submitChat = () => {
@@ -62,7 +64,9 @@ export function CommanderConsolePanel({
       ) : null}
 
       <footer className="mt-2 flex items-center justify-between">
-        {COMMANDER_DOCK.buttons.map(({ id, label, Icon }) => (
+        {COMMANDER_DOCK.buttons
+          .filter(({ id }) => id !== "admin" || user?.isAdmin)
+          .map(({ id, label, Icon }) => (
           <button
             key={id}
             type="button"
@@ -73,7 +77,7 @@ export function CommanderConsolePanel({
           >
             <Icon size={12} strokeWidth={1.4} /> {label}
           </button>
-        ))}
+          ))}
       </footer>
     </section>
   );
