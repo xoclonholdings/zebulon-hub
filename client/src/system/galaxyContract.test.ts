@@ -17,9 +17,12 @@ describe("ZCOS constellation routing", () => {
     expect(isZcosDomain("unknown")).toBe(false);
   });
 
-  it("defines every non-ZAR galaxy as a native ZCOS surface", () => {
-    expect(Object.keys(GALAXY_SURFACES).sort()).toEqual(["zenith", "zeno", "zeta", "zillion", "zync", "zylo", "zwap"].sort());
+  it("defines every galaxy as a native ZCOS surface", () => {
+    expect(Object.keys(GALAXY_SURFACES).sort()).toEqual(["zar", "zenith", "zeno", "zeta", "zillion", "zync", "zylo", "zwap"].sort());
+    expect(isGalaxyId("zar")).toBe(true);
     expect(isGalaxyId("zillion")).toBe(true);
+    expect(GALAXY_SURFACES.zar.console).toBe("NEXYS");
+    expect(GALAXY_SURFACES.zar.deskSurfaces).toEqual(["Ideas", "Task", "Search"]);
     expect(GALAXY_SURFACES.zillion.desk).toBe("CAPITAL");
     expect(GALAXY_SURFACES.zeta.console).toBe("CONTROL");
   });
