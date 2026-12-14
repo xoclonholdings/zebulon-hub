@@ -16,6 +16,9 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = Number(process.env.PORT || 5000);
 const production = process.env.NODE_ENV === 'production';
+// Source runs from server/, while the compiled entry point runs from
+// dist/server/server/. Resolve the matching Vite output for each layout.
+const publicPath = path.resolve(__dirname, production ? '../../public' : '../dist/public');
 const UNIVERSAL_PRIVY_APP_ID = 'cmniafufb004f0dl1p3fvdva6';
 
 const configuredOrigins = String(process.env.ALLOWED_FRONTEND_ORIGINS || process.env.FRONTEND_URL || '')
@@ -57,7 +60,7 @@ app.use(session({
   },
 }));
 
-app.use(express.static(path.join(__dirname, '../dist/public')));
+app.use(express.static(publicPath));
 
 app.use((req, res, next) => {
   const start = Date.now();
@@ -193,7 +196,6 @@ app.get(['/health', '/api/health'], (_req, res) => {
   res.json({ ok: true, service: 'zcos', database: 'Canonical PostgreSQL', intelligence: 'ZCOS', timestamp: new Date().toISOString() });
 });
 
-const publicPath = path.join(__dirname, '../dist/public');
 app.get('*', (req, res) => {
   if (req.path.startsWith('/api')) return res.status(404).json({ error: 'API endpoint not found' });
   res.sendFile(path.join(publicPath, 'index.html'));
