@@ -5,6 +5,7 @@ import { resolve } from "path";
 export default defineConfig({
   plugins: [react()],
   root: "client",
+  envDir: resolve(__dirname, "."),
   build: {
     outDir: "../dist/public",
     emptyOutDir: true,
