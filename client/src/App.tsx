@@ -33,7 +33,11 @@ function Router() {
     <div className="mobile-viewport mobile-container bg-black overflow-hidden">
       <Switch>
         <Route path="/" component={ZcosLandingPage} />
+        <Route path="/zar/:domain/:surface" component={GalaxyGateway} />
+        <Route path="/zar/:domain" component={GalaxyGateway} />
         <Route path="/zar" component={ZarGateway} />
+        <Route path="/nexys/:domain/:surface" component={GalaxyGateway} />
+        <Route path="/nexys/:domain" component={GalaxyGateway} />
         <Route path="/nexys" component={ZarGateway} />
         <Route path="/zillion" component={ZillionGateway} />
         <Route path="/zillion/:domain/:surface" component={GalaxyGateway} />

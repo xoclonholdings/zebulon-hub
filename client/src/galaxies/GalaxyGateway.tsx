@@ -13,7 +13,7 @@ const MEMORY_SURFACES: readonly MemorySurface[] = ["you", "topics", "galaxies"];
 const KNOWLEDGE_SURFACES: readonly KnowledgeSurface[] = ["topics", "map", "sources", "lexicon", "curation"];
 
 export interface GalaxySurfaceConfig {
-  id: "zeta" | "zync" | "zylo" | "zeno" | "zwap" | "zenith" | "zillion";
+  id: "zar" | "zeta" | "zync" | "zylo" | "zeno" | "zwap" | "zenith" | "zillion";
   name: string;
   console: string;
   desk: string;
@@ -22,6 +22,7 @@ export interface GalaxySurfaceConfig {
 }
 
 export const GALAXY_SURFACES: Record<GalaxySurfaceConfig["id"], GalaxySurfaceConfig> = {
+  zar: { id: "zar", name: "ZAR", console: "NEXYS", desk: "OPERATE", deskSurfaces: ["Ideas", "Task", "Search"], description: "Relational operation across ideas, authorized tasks, and evidence-backed search." },
   zeta: { id: "zeta", name: "ZETA", console: "CONTROL", desk: "INTEGRITY", deskSurfaces: ["Logs", "Diagnostics", "Monitoring"], description: "System integrity, diagnostics, monitoring, and operational control." },
   zync: { id: "zync", name: "ZYNC", console: "CANVAS", desk: "BUILD", deskSurfaces: ["Coding", "Design", "Publish"], description: "Creation and production across code, design, and publishing." },
   zylo: { id: "zylo", name: "ZYLO", console: "COMPASS", desk: "AUTOMATE", deskSurfaces: ["Flows / Loops", "Skills", "Templates"], description: "Automation, reusable capabilities, and repeatable operating patterns." },
@@ -197,7 +198,6 @@ function MemoryDomain({ config, surface }: { config: GalaxySurfaceConfig; surfac
     return (
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         {Object.values(GALAXY_SURFACES).map((galaxy) => <SurfaceCard key={galaxy.id} title={galaxy.name} detail={`${galaxy.console} Memory partition`} onClick={() => navigate(`/${galaxy.id}/memory/you`)} />)}
-        <SurfaceCard title="ZAR" detail="Nexys Memory partition" onClick={() => navigate("/zar")} />
       </div>
     );
   }
@@ -390,12 +390,6 @@ function GalaxyConsole({ config, domain, surface }: { config: GalaxySurfaceConfi
 
 export default function ZillionGateway() { return <GalaxyConsole config={GALAXY_SURFACES.zillion} />; }
 
-export function ZarGateway() {
-  const destination = (import.meta.env.VITE_ZAR_APP_URL || "https://zar-ai.online").replace(/\/$/, "");
-  useEffect(() => { window.location.assign(destination); }, [destination]);
-  return <main className="flex min-h-[100dvh] items-center justify-center bg-black px-4 text-center text-white"><p className="text-sm text-white/55">Opening ZAR at {destination}…</p></main>;
-}
-
 export function GalaxyGateway() {
   const params = useParams<{ galaxy?: string; domain?: string; surface?: string }>();
   const segments = window.location.pathname.split("/").filter(Boolean);
@@ -403,7 +397,8 @@ export function GalaxyGateway() {
   const pathGalaxy = segments[offset];
   const pathDomain = segments[offset + 1];
   const pathSurface = segments[offset + 2];
-  const galaxy = params.galaxy || pathGalaxy;
+  const rawGalaxy = params.galaxy || pathGalaxy;
+  const galaxy = rawGalaxy === "nexys" ? "zar" : rawGalaxy;
   const domain = params.domain || pathDomain;
   const surface = params.surface || pathSurface;
   if (!isGalaxyId(galaxy)) return <main className="flex min-h-[100dvh] items-center justify-center bg-black text-white">Unknown ZCOS galaxy.</main>;
